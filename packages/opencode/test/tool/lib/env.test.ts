@@ -8,6 +8,7 @@ import {
   findDevEcoHome,
   hdcPath,
   hvigorPath,
+  isCltLayout,
   isDevEcoHome,
   loadSavedDevEcoHome,
   MIN_DEVECO_STUDIO_VERSION,
@@ -31,6 +32,13 @@ async function scaffoldDevEcoHome(base: string, version = "6.1.0") {
   return base
 }
 
+async function scaffoldCltHome(base: string) {
+  const node = path.join(base, "tool", "node", "bin", process.platform === "win32" ? "node.exe" : "node")
+  await fs.mkdir(path.dirname(node), { recursive: true })
+  await Bun.write(node, "")
+  return base
+}
+
 function withDevecoHome(value: string | undefined, run: () => Promise<void>) {
   const previous = process.env.DEVECO_HOME
   if (value === undefined) delete process.env.DEVECO_HOME
@@ -38,6 +46,16 @@ function withDevecoHome(value: string | undefined, run: () => Promise<void>) {
   return run().finally(() => {
     if (previous === undefined) delete process.env.DEVECO_HOME
     else process.env.DEVECO_HOME = previous
+  })
+}
+
+function withCltPath(value: string | undefined, run: () => Promise<void>) {
+  const previous = process.env.DEVECO_CLI_CLT_PATH
+  if (value === undefined) delete process.env.DEVECO_CLI_CLT_PATH
+  else process.env.DEVECO_CLI_CLT_PATH = value
+  return run().finally(() => {
+    if (previous === undefined) delete process.env.DEVECO_CLI_CLT_PATH
+    else process.env.DEVECO_CLI_CLT_PATH = previous
   })
 }
 
@@ -97,6 +115,14 @@ describe("DEVECO_HOME recognition", () => {
       expect(await resolveDevEcoHome(home)).toBeUndefined()
     })
 
+    test("accepts a Command Line Tools layout without product-info.json", async () => {
+      if (process.platform === "win32") return
+      await using tmp = await tmpdir()
+      const home = await scaffoldCltHome(path.join(tmp.path, "clt"))
+      expect(isCltLayout(home)).toBe(true)
+      expect(await resolveDevEcoHome(home)).toBe(home)
+    })
+
     test("accepts minimum supported version", async () => {
       await using tmp = await tmpdir()
       const home = path.join(tmp.path, "deveco-min")
@@ -148,6 +174,18 @@ describe("DEVECO_HOME recognition", () => {
 
       await withDevecoHome(envHome, async () => {
         expect(await findDevEcoHome()).toBe(envHome)
+      })
+    })
+
+    test("uses DEVECO_CLI_CLT_PATH when DEVECO_HOME is unset", async () => {
+      if (process.platform === "win32") return
+      await using tmp = await tmpdir()
+      const home = await scaffoldCltHome(path.join(tmp.path, "clt-env"))
+      await useStateDir(tmp.path)
+      await withDevecoHome(undefined, async () => {
+        await withCltPath(home, async () => {
+          expect(await findDevEcoHome()).toBe(home)
+        })
       })
     })
 
@@ -245,6 +283,35 @@ describe("DEVECO_HOME recognition", () => {
       expect(env.DEVECO_HOME).toBe(home)
       expect(env.DEVECO_SDK_HOME).toBe(sdk)
       expect(env.PATH).toContain(path.join(home, "tools", "hvigor", "bin"))
+    })
+  })
+
+  describe("Command Line Tools paths", () => {
+    test("resolves node, hvigor and hdc from the CLT layout", async () => {
+      if (process.platform === "win32") return
+      await using tmp = await tmpdir()
+      const home = await scaffoldCltHome(path.join(tmp.path, "clt-paths"))
+      expect(nodePath(home)).toBe(path.join(home, "tool", "node", "bin", "node"))
+      expect(hvigorPath(home)).toBe(path.join(home, "hvigor", "bin", "hvigorw.js"))
+      expect(hdcPath(home)).toBe(path.join(home, "sdk", "default", "openharmony", "toolchains", "hdc"))
+    })
+
+    test("buildEnv() puts the flat CLT directories on PATH", async () => {
+      if (process.platform === "win32") return
+      await using tmp = await tmpdir()
+      const home = await scaffoldCltHome(path.join(tmp.path, "clt-env-path"))
+      const env = buildEnv(home, path.join(home, "sdk"))
+      expect(env.PATH).toContain(path.join(home, "tool", "node", "bin"))
+      expect(env.PATH).toContain(path.join(home, "ohpm", "bin"))
+      expect(env.PATH).toContain(path.join(home, "hvigor", "bin"))
+      expect(env.PATH).not.toContain(path.join(home, "tools", "hvigor", "bin"))
+    })
+
+    test("isCltLayout() is false for a DevEco Studio layout", async () => {
+      await using tmp = await tmpdir()
+      const home = path.join(tmp.path, "studio")
+      await scaffoldDevEcoHome(home)
+      expect(isCltLayout(home)).toBe(false)
     })
   })
 

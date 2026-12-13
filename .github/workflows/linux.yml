@@ -1,0 +1,64 @@
+name: linux
+
+on:
+  pull_request:
+  push:
+    branches: [dev, develop]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build-linux:
+    name: build-${{ matrix.target }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        target:
+          - linux-x64
+          - linux-x64-baseline
+          - linux-x64-musl
+          - linux-x64-baseline-musl
+          - linux-arm64
+          - linux-arm64-musl
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
+
+      - name: Setup Bun
+        uses: ./.github/actions/setup-bun
+
+      - name: Build ${{ matrix.target }}
+        run: |
+          cd packages/opencode
+          bun run script/build.ts --target=${{ matrix.target }} --skip-install
+
+      - name: Smoke test ${{ matrix.target }}
+        if: matrix.target == 'linux-x64'
+        run: ./packages/opencode/dist/deveco-linux-x64/bin/deveco --version
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: deveco-${{ matrix.target }}
+          path: packages/opencode/dist/deveco-${{ matrix.target }}/
+          if-no-files-found: error
+
+  test-linux:
+    name: test-linux
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
+
+      - name: Setup Bun
+        uses: ./.github/actions/setup-bun
+
+      - name: Run Linux-related tests
+        run: |
+          cd packages/opencode
+          bun test test/tool/lib/env.test.ts test/tool/lib/harmony-napi.test.ts test/installation/postinstall.test.ts
