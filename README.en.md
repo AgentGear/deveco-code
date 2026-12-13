@@ -10,7 +10,7 @@
   <a href="https://www.npmjs.com/package/@deveco/deveco-code"><img alt="NPM Version" src="https://img.shields.io/npm/v/@deveco/deveco-code.svg" /></a>
   <a href="https://www.npmjs.com/package/@deveco/deveco-code"><img alt="NPM Downloads" src="https://img.shields.io/npm/dm/@deveco/deveco-code.svg" /></a>
   <img alt="Node.js" src="https://img.shields.io/badge/Node.js-%3E%3D22-green.svg" />
-  <img alt="platform" src="https://img.shields.io/badge/platform-macOS%20(Arm%20%7C%20x64)%20%7C%20Windows-blue.svg" />
+  <img alt="platform" src="https://img.shields.io/badge/platform-macOS%20(Arm%20%7C%20x64)%20%7C%20Windows%20%7C%20Linux-blue.svg" />
   <a href="https://developer.huawei.com/consumer/en/deveco-studio/"><img alt="DevEco Studio" src="https://img.shields.io/badge/DevEco%20Studio-%3E%3D6.1-orange.svg" /></a>
   <a href="https://gitcode.com/openharmony-sig/deveco-code/blob/develop/LICENSE"><img alt="License" src="https://img.shields.io/badge/license-MIT-green.svg" /></a>
 </p>
@@ -39,7 +39,7 @@ Example prompts:
 
 > We recommend using the [official npm registry](https://registry.npmjs.org/) or the [npmmirror (Taobao) registry](https://registry.npmmirror.com/) for installation. Other mirrors may have sync delays that cause installation failures or outdated versions.
 
-> For build, run, and related capabilities, install [DevEco Studio](https://developer.huawei.com/consumer/en/deveco-studio/) and set the `DEVECO_HOME` environment variable.
+> For build, run, and related capabilities, install [DevEco Studio](https://developer.huawei.com/consumer/en/deveco-studio/) and set the `DEVECO_HOME` environment variable. On Linux, use the official HarmonyOS Command Line Tools instead (see [Supported Platforms](#supported-platforms)) and set `DEVECO_CLI_CLT_PATH`.
 
 ## Overview
 
@@ -56,8 +56,10 @@ DevEco Code is distributed via npm for the following platforms:
 | Windows | x64 | Windows 11 |
 | macOS | arm64 (Apple Silicon) | M-series chips |
 | macOS | x64 (Intel) | Intel Mac |
+| Linux | x64 | glibc or musl; baseline (no AVX2) builds included |
+| Linux | arm64 | glibc or musl |
 
-> Linux is not supported. HarmonyOS builds, emulators, and on-device debugging require [DevEco Studio](https://developer.huawei.com/consumer/en/deveco-studio/), which is currently available for Windows and macOS only.
+> Linux uses the official HarmonyOS Command Line Tools instead of DevEco Studio (which ships for Windows and macOS only): download them from the [Huawei Developer website](https://developer.huawei.com/consumer/cn/download/command-line-tools-for-hmos), extract to `~/command-line-tools` or `/opt/harmony-clt`, or point `DEVECO_CLI_CLT_PATH` at your extraction. Chat, code editing, project building with Hvigor, and HDC device debugging work with the Command Line Tools; the emulator previewer and the UI-verification native bridge are not available on Linux yet.
 
 ## Recommended Configuration
 
@@ -65,6 +67,7 @@ DevEco Code is distributed via npm for the following platforms:
 
 - **Windows**: Windows 11 22H2 or later
 - **macOS**: macOS 15 Sequoia or later
+- **Linux**: Ubuntu 22.04 or later (glibc 2.34+), Fedora 38 or later, or any musl-based distribution (for example Alpine) using the `-musl` packages
 
 **Hardware**
 
@@ -74,13 +77,14 @@ DevEco Code is distributed via npm for the following platforms:
 **Runtime and toolchain**
 
 - [Node.js](https://nodejs.org) **22 or higher**
-- [DevEco Studio](https://developer.huawei.com/consumer/en/deveco-studio/) **6.1 or higher** (builds, Hvigor, HDC, emulator/device run)
-- `DEVECO_HOME` set to your DevEco Studio installation directory
+- [DevEco Studio](https://developer.huawei.com/consumer/en/deveco-studio/) **6.1 or higher** (builds, Hvigor, HDC, emulator/device run); on Linux, the HarmonyOS Command Line Tools instead
+- `DEVECO_HOME` set to your DevEco Studio installation directory (or `DEVECO_CLI_CLT_PATH` set to the Command Line Tools directory on Linux)
 
 **Terminal shell**
 
 - Windows: PowerShell 7+ (recommended), Windows PowerShell 5.1+
 - macOS: Zsh (recommended), Bash
+- Linux: Bash, Zsh
 
 **Network**
 
@@ -91,10 +95,11 @@ DevEco Code is distributed via npm for the following platforms:
 DevEco Code is distributed via npm. Prepare the following before installation:
 
 1. Install [Node.js](https://nodejs.org); **version 22 or higher is recommended**
-2. (Optional) Install [DevEco Studio](https://developer.huawei.com/consumer/en/deveco-studio/); **version 6.1 or higher is recommended**; if not installed, HarmonyOS app build, deployment, and other tools will be unavailable
-3. (Optional) Set `DEVECO_HOME` to point to your DevEco Studio installation directory. Default path examples:
+2. (Optional) Install [DevEco Studio](https://developer.huawei.com/consumer/en/deveco-studio/); **version 6.1 or higher is recommended**; if not installed, HarmonyOS app build, deployment, and other tools will be unavailable. On Linux, install the [HarmonyOS Command Line Tools](https://developer.huawei.com/consumer/cn/download/command-line-tools-for-hmos) instead and extract them to `~/command-line-tools` or `/opt/harmony-clt`
+3. (Optional) Set `DEVECO_HOME` to point to your DevEco Studio installation directory, or `DEVECO_CLI_CLT_PATH` to point to the Command Line Tools directory on Linux. Default path examples:
    - **macOS**: `/Applications/DevEco-Studio.app`
    - **Windows**: `C:\Program Files\Huawei\DevEco Studio`
+   - **Linux**: `~/command-line-tools`, `/opt/harmony-clt`
 
 Verify your Node.js environment in the terminal:
 

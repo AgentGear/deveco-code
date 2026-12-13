@@ -35,11 +35,28 @@ const cacheDir = path.join(dir, ".build-cache")
 const rgCacheDir = path.join(cacheDir, "ripgrep")
 const mcpCacheDir = path.join(cacheDir, "mcp-bridge")
 
-const supportedPlatforms = new Set(["darwin-arm64", "darwin-x64", "win32-x64"])
+const supportedPlatforms = new Set([
+  "darwin-arm64",
+  "darwin-x64",
+  "linux-arm64",
+  "linux-x64",
+  "linux-arm64-musl",
+  "linux-x64-musl",
+  "win32-x64",
+])
+
+// mcp-bridge only publishes macOS/Windows native packages; Linux builds skip it.
+const mcpPlatforms = new Set(["darwin-arm64", "darwin-x64", "win32-x64"])
 
 const rgArchiveMap: Record<string, { archive: string; binary: string }> = {
   "darwin-arm64": { archive: `ripgrep-${RG_VERSION}-aarch64-apple-darwin.tar.gz`, binary: "rg" },
   "darwin-x64":   { archive: `ripgrep-${RG_VERSION}-x86_64-apple-darwin.tar.gz`, binary: "rg" },
+  "linux-arm64": { archive: `ripgrep-${RG_VERSION}-aarch64-unknown-linux-gnu.tar.gz`, binary: "rg" },
+  // ripgrep ships no x86_64-linux-gnu build; the static musl build runs on glibc too.
+  "linux-x64":   { archive: `ripgrep-${RG_VERSION}-x86_64-unknown-linux-musl.tar.gz`, binary: "rg" },
+  // No aarch64 musl build is published upstream; fall back to the gnu build.
+  "linux-arm64-musl": { archive: `ripgrep-${RG_VERSION}-aarch64-unknown-linux-gnu.tar.gz`, binary: "rg" },
+  "linux-x64-musl":   { archive: `ripgrep-${RG_VERSION}-x86_64-unknown-linux-musl.tar.gz`, binary: "rg" },
   "win32-x64":    { archive: `ripgrep-${RG_VERSION}-x86_64-pc-windows-msvc.zip`, binary: "rg.exe" },
 }
 
@@ -197,6 +214,8 @@ const platforms = Array.from(supportedPlatforms)
 console.log(`Downloading vendored binaries... (${platforms.join(", ")})`)
 for (const platform of platforms) {
   await downloadRipgrep(platform).catch((e) => console.log(`  Failed to download rg for ${platform}: ${e.message}`))
-  await downloadMcpBridge(platform).catch((e) => console.log(`  Failed to download mcp-bridge for ${platform}: ${e.message}`))
+  if (mcpPlatforms.has(platform)) {
+    await downloadMcpBridge(platform).catch((e) => console.log(`  Failed to download mcp-bridge for ${platform}: ${e.message}`))
+  }
 }
 console.log("Done.")

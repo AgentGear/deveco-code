@@ -18,6 +18,7 @@ import { Script } from "@opencode-ai/script"
 import pkg from "../package.json"
 
 const singleFlag = process.argv.includes("--single")
+const targetFlag = process.argv.find((arg) => arg.startsWith("--target="))?.slice("--target=".length)
 const baselineFlag = process.argv.includes("--baseline")
 const skipInstall = process.argv.includes("--skip-install")
 const sourcemapsFlag = process.argv.includes("--sourcemaps")
@@ -188,6 +189,35 @@ const allTargets: {
   avx2?: false
 }[] = [
   {
+    os: "linux",
+    arch: "arm64",
+  },
+  {
+    os: "linux",
+    arch: "x64",
+  },
+  {
+    os: "linux",
+    arch: "x64",
+    avx2: false,
+  },
+  {
+    os: "linux",
+    arch: "arm64",
+    abi: "musl",
+  },
+  {
+    os: "linux",
+    arch: "x64",
+    abi: "musl",
+  },
+  {
+    os: "linux",
+    arch: "x64",
+    abi: "musl",
+    avx2: false,
+  },
+  {
     os: "darwin",
     arch: "arm64",
   },
@@ -206,26 +236,36 @@ const allTargets: {
   },
 ]
 
-const targets = singleFlag
-  ? allTargets.filter((item) => {
-      if (item.os !== process.platform || item.arch !== process.arch) {
-        return false
-      }
+function targetName(item: (typeof allTargets)[number]) {
+  return [item.os, item.arch, item.avx2 === false ? "baseline" : undefined, item.abi].filter(Boolean).join("-")
+}
 
-      // When building for the current platform, prefer a single native binary by default.
-      // Baseline binaries require additional Bun artifacts and can be flaky to download.
-      if (item.avx2 === false) {
-        return baselineFlag
-      }
+const targets = targetFlag
+  ? allTargets.filter((item) => targetName(item) === targetFlag)
+  : singleFlag
+    ? allTargets.filter((item) => {
+        if (item.os !== process.platform || item.arch !== process.arch) {
+          return false
+        }
 
-      // also skip abi-specific builds for the same reason
-      if (item.abi !== undefined) {
-        return false
-      }
+        // When building for the current platform, prefer a single native binary by default.
+        // Baseline binaries require additional Bun artifacts and can be flaky to download.
+        if (item.avx2 === false) {
+          return baselineFlag
+        }
 
-      return true
-    })
-  : allTargets
+        // also skip abi-specific builds for the same reason
+        if (item.abi !== undefined) {
+          return false
+        }
+
+        return true
+      })
+    : allTargets
+
+if (targetFlag && targets.length === 0) {
+  throw new Error(`Unsupported build target: ${targetFlag}. Supported targets: ${allTargets.map(targetName).join(", ")}`)
+}
 
 await $`rm -rf dist`
 
@@ -238,6 +278,12 @@ const RG_VERSION = "15.1.0"
 const rgArchiveMap: Record<string, { archive: string; binary: string }> = {
   "darwin-arm64": { archive: `ripgrep-${RG_VERSION}-aarch64-apple-darwin.tar.gz`, binary: "rg" },
   "darwin-x64":   { archive: `ripgrep-${RG_VERSION}-x86_64-apple-darwin.tar.gz`, binary: "rg" },
+  "linux-arm64": { archive: `ripgrep-${RG_VERSION}-aarch64-unknown-linux-gnu.tar.gz`, binary: "rg" },
+  // ripgrep ships no x86_64-linux-gnu build; the static musl build runs on glibc too.
+  "linux-x64":   { archive: `ripgrep-${RG_VERSION}-x86_64-unknown-linux-musl.tar.gz`, binary: "rg" },
+  // No aarch64 musl build is published upstream; fall back to the gnu build.
+  "linux-arm64-musl": { archive: `ripgrep-${RG_VERSION}-aarch64-unknown-linux-gnu.tar.gz`, binary: "rg" },
+  "linux-x64-musl":   { archive: `ripgrep-${RG_VERSION}-x86_64-unknown-linux-musl.tar.gz`, binary: "rg" },
   "win32-x64":    { archive: `ripgrep-${RG_VERSION}-x86_64-pc-windows-msvc.zip`, binary: "rg.exe" },
 }
 
@@ -322,15 +368,21 @@ for (const item of targets) {
 
   await $`rm -rf ./dist/${name}/bin/tui`
 
-  // Copy mcp-bridge-native from cache
+  // Copy mcp-bridge-native from cache. There is no Linux build of
+  // @deveco-codegenie/mcp-bridge yet, so Linux packages ship without the
+  // native bridge and UI verification reports it as unavailable at runtime.
   const mcpKey = `${item.os}-${item.arch}`
   const mcpCache = path.join(mcpCacheDir, mcpKey)
   const cachedNode = path.join(mcpCache, "napi_bridge.node")
   if (!fs.existsSync(cachedNode)) {
-    console.error(`  ERROR: mcp-bridge cache not found for ${mcpKey}. Run "bun install" first to download vendored binaries.`)
-    process.exit(1)
+    if (item.os === "linux") {
+      console.log(`  Skipping mcp-bridge for ${mcpKey} (no Linux native package published yet)`)
+    } else {
+      console.error(`  ERROR: mcp-bridge cache not found for ${mcpKey}. Run "bun install" first to download vendored binaries.`)
+      process.exit(1)
+    }
   }
-  {
+  if (fs.existsSync(cachedNode)) {
     const vendorDir = path.join(dir, "dist", name, "vendor", "mcp-bridge-native")
     await fs.promises.mkdir(vendorDir, { recursive: true })
     await fs.promises.copyFile(path.join(mcpCache, "package.json"), path.join(vendorDir, "package.json"))
@@ -338,8 +390,8 @@ for (const item of targets) {
     console.log(`  Bundled mcp-bridge for ${mcpKey}`)
   }
 
-  // Copy ripgrep from cache
-  const rgKey = `${item.os}-${item.arch}`
+  // Copy ripgrep from cache (musl targets bundle the musl ripgrep build)
+  const rgKey = item.abi ? `${item.os}-${item.arch}-${item.abi}` : `${item.os}-${item.arch}`
   const rgInfo = rgArchiveMap[rgKey]
   if (rgInfo) {
     const cachePath = path.join(rgCacheDir, rgKey, rgInfo.binary)
@@ -372,7 +424,7 @@ for (const item of targets) {
   await Bun.file(`dist/${name}/package.json`).write(
     JSON.stringify(
       {
-        name: `@deveco/deveco-code-${item.os === "win32" ? "windows" : item.os}-${item.arch}${item.avx2 === false ? "-baseline" : ""}`,
+        name: `@deveco/deveco-code-${item.os === "win32" ? "windows" : item.os}-${item.arch}${item.avx2 === false ? "-baseline" : ""}${item.abi ? `-${item.abi}` : ""}`,
         version: Script.version,
         preferUnplugged: true,
         os: [item.os],

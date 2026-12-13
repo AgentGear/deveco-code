@@ -22,7 +22,7 @@ async function publish(cwd: string, name: string, version: string) {
   await $`npm publish *.tgz --access public --tag ${Script.channel}`.cwd(cwd)
 }
 
-const ALLOWED_PLATFORMS = new Set(["darwin-arm64", "darwin-x64", "win32-x64"])
+const ALLOWED_PLATFORMS = new Set(["darwin-arm64", "darwin-x64", "linux-arm64", "linux-x64", "win32-x64"])
 
 // Map: package name → { version, directory }
 const binaries: Record<string, { version: string; dir: string }> = {}
@@ -33,10 +33,8 @@ for (const filepath of new Bun.Glob("*/package.json").scanSync({ cwd: "./dist" }
     console.log(`Skipping ${distPkg.name} (${platform})`)
     continue
   }
-  if (distPkg.name.includes("-baseline")) {
-    console.log(`Skipping ${distPkg.name} (baseline)`)
-    continue
-  }
+  // Baseline (no AVX2) and musl variants are published too: postinstall.mjs
+  // picks them by package name on machines without AVX2 or on musl systems.
   binaries[distPkg.name] = { version: distPkg.version, dir: path.dirname(filepath) }
 }
 console.log("binaries", Object.fromEntries(Object.entries(binaries).map(([k, v]) => [k, v.version])))
@@ -86,7 +84,7 @@ await Bun.file(`./dist/${pkg.name}/package.json`).write(
         "README.md",
         "assets/**/*",
       ],
-      optionalDependencies: binaries,
+      optionalDependencies: Object.fromEntries(Object.entries(binaries).map(([k, v]) => [k, v.version])),
     },
     null,
     2,

@@ -39,7 +39,26 @@ function addon() {
   return createRequire(import.meta.url)("@deveco-codegenie/mcp-bridge")
 }
 
-const bridge = addon()
+// Load the native bridge lazily, on first use. There is no Linux build of
+// @deveco-codegenie/mcp-bridge yet, so importing this module must not fail:
+// the CLI has to start on Linux and only UI verification (which needs the
+// bridge) reports the missing native module.
+let cachedBridge: typeof import("@deveco-codegenie/mcp-bridge") | undefined
+function bridge(): typeof import("@deveco-codegenie/mcp-bridge") {
+  if (cachedBridge) return cachedBridge
+  let loaded: typeof import("@deveco-codegenie/mcp-bridge")
+  try {
+    loaded = addon()
+  } catch (error) {
+    throw new Error(
+      `The HarmonyOS UI verification bridge (@deveco-codegenie/mcp-bridge) is not available on this platform (${process.platform}/${process.arch}). ` +
+        `It currently ships for macOS and Windows only; all other DevEco Code features work without it.`,
+      { cause: error },
+    )
+  }
+  cachedBridge = loaded
+  return loaded
+}
 
 let gate: Promise<void> = Promise.resolve()
 let bound = ""
@@ -129,7 +148,9 @@ export async function resolveUIVerifyParams(worktree: string) {
 async function runInit(worktree: string) {
   const devecoHome = await findDevEcoHome()
   if (!devecoHome) {
-    throw new Error("DevEco Studio not found. Please set DEVECO_HOME to your DevEco installation directory.")
+    throw new Error(
+      "DevEco Studio or the HarmonyOS Command Line Tools not found. Please set DEVECO_HOME (or DEVECO_CLI_CLT_PATH on Linux) to your installation directory.",
+    )
   }
   const logDir = path.join(process.env.XDG_DATA_HOME || path.join(os.homedir(), '.local', 'share', 'deveco'), 'log', 'deveco-mcp')
   fs.mkdirSync(logDir, { recursive: true })
@@ -137,7 +158,7 @@ async function runInit(worktree: string) {
   const { Effect } = await import("effect")
   const { AppRuntime } = await import("@/effect/app-runtime")
   await AppRuntime.runPromise(Effect.logInfo("ui_verification model", { service: "harmony-napi", baseURL, modelName }))
-  await bridge.init(logDir, worktree, devecoHome, baseURL, apiKey, modelName)
+  await bridge().init(logDir, worktree, devecoHome, baseURL, apiKey, modelName)
 }
 
 /** Re-runs native bridge init when worktree changes or deveco token expires. */
@@ -162,13 +183,13 @@ export async function callHarmonyNapiTool(params: {
   args: Record<string, unknown>
 }): Promise<unknown> {
   await ensureInitialized(params.worktree)
-  const resultJson = await bridge.callTool(params.toolName, JSON.stringify(params.args))
-  return JSON.parse(resultJson as string)
+  const resultJson = await bridge().callTool(params.toolName, JSON.stringify(params.args))
+  return JSON.parse(resultJson)
 }
 
 export async function listTools(worktree: string): Promise<unknown> {
   await ensureInitialized(worktree)
-  return JSON.parse(bridge.listTools())
+  return JSON.parse(bridge().listTools())
 }
 
 export async function callTool(
@@ -181,7 +202,7 @@ export async function callTool(
 
 export async function napiBridgeStop(): Promise<void> {
   try {
-    await bridge?.stop?.();
+    await cachedBridge?.stop?.();
   } catch (error) {
 
   }

@@ -37,7 +37,7 @@ console.log(">>> [2/2] Publishing CLI packages ...")
 process.chdir(cliDir)
 
 const pkg = (await Bun.file("./package.json").json()) as { name: string; license: string }
-const ALLOWED_PLATFORMS = new Set(["darwin-arm64", "darwin-x64", "win32-x64"])
+const ALLOWED_PLATFORMS = new Set(["darwin-arm64", "darwin-x64", "linux-arm64", "linux-x64", "win32-x64"])
 
 // Map: scoped package name → { version, dir (relative to ./dist) }
 const binaries: Record<string, { version: string; dir: string }> = {}
@@ -79,6 +79,8 @@ await Bun.file(`./dist/${pkg.name}/package.json`).write(
       },
       version: version,
       license: pkg.license,
+      os: ["darwin", "linux", "win32"],
+      cpu: ["arm64", "x64"],
       files: [
         "bin/**/*",
         "postinstall.mjs",
