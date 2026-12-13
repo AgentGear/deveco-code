@@ -56,8 +56,10 @@ DevEco Code 当前通过 npm 提供以下平台安装包：
 | Windows | x64 | Windows 11 |
 | macOS | arm64（Apple Silicon） | M 系列芯片 |
 | macOS | x64（Intel） | Intel 芯片 Mac |
+| Linux | x64 | glibc 或 musl，含 baseline（无 AVX2）构建 |
+| Linux | arm64 | glibc 或 musl |
 
-> 暂不支持 Linux。HarmonyOS 编译构建、模拟器与真机调试依赖 [DevEco Studio](https://developer.huawei.com/consumer/cn/deveco-studio/)，且目前仅提供 Windows 与 macOS 版本。
+> Linux 使用官方 HarmonyOS Command Line Tools（CLT）代替 DevEco Studio（后者仅提供 Windows 与 macOS 版本）：将 CLT 解压到 `~/command-line-tools` 或 `/opt/harmony-clt`，或设置 `DEVECO_CLI_CLT_PATH` 环境变量。聊天、代码编辑、Hvigor 编译构建与 HDC 真机调试均可通过 CLT 工作；模拟器预览与 UI 验证原生桥目前尚不支持 Linux。
 
 ## 推荐配置
 
