@@ -22,7 +22,7 @@ async function publish(cwd: string, name: string, version: string) {
   await $`npm publish *.tgz --access public --tag ${Script.channel}`.cwd(cwd)
 }
 
-const ALLOWED_PLATFORMS = new Set(["darwin-arm64", "darwin-x64", "win32-x64"])
+const ALLOWED_PLATFORMS = new Set(["darwin-arm64", "darwin-x64", "win32-x64", "linux-x64"])
 
 // Map: package name → { version, directory }
 const binaries: Record<string, { version: string; dir: string }> = {}

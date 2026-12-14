@@ -21,7 +21,7 @@ import { findDevEcoHome } from "./env"
 import { DEVECO_API_URL, getTaskDefaultModelMap } from "@/plugin/deveco-models"
 import { devecoAuth, ACCESS_TOKEN_EXPIRES_MS } from "@/plugin/deveco"
 
-function addon() {
+function loadAddon() {
   const execDir = path.dirname(process.execPath)
   // 1. vendor directory (npm / production mode)
   const vendorMarker = path.join(execDir, "..", "vendor", "mcp-bridge-native", "package.json")
@@ -37,6 +37,20 @@ function addon() {
   }
   // 3. node_modules (dev mode)
   return createRequire(import.meta.url)("@deveco-codegenie/mcp-bridge")
+}
+
+function addon(): typeof import("@deveco-codegenie/mcp-bridge") {
+  try {
+    return loadAddon()
+  } catch {
+    // The HarmonyOS native bridge only ships for Windows/macOS. Keep the CLI
+    // bootable on other platforms; HarmonyOS tool calls then fail on use.
+    return new Proxy({} as typeof import("@deveco-codegenie/mcp-bridge"), {
+      get() {
+        throw new Error("HarmonyOS native bridge is not available on this platform")
+      },
+    })
+  }
 }
 
 const bridge = addon()

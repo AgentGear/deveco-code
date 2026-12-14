@@ -56,8 +56,9 @@ DevEco Code is distributed via npm for the following platforms:
 | Windows | x64 | Windows 11 |
 | macOS | arm64 (Apple Silicon) | M-series chips |
 | macOS | x64 (Intel) | Intel Mac |
+| Linux | x64 | glibc 2.31+ (e.g. Ubuntu 20.04+) |
 
-> Linux is not supported. HarmonyOS builds, emulators, and on-device debugging require [DevEco Studio](https://developer.huawei.com/consumer/en/deveco-studio/), which is currently available for Windows and macOS only.
+> The Linux build supports the terminal UI and general coding capabilities. HarmonyOS builds, emulators, and on-device debugging require [DevEco Studio](https://developer.huawei.com/consumer/en/deveco-studio/), which is currently available for Windows and macOS only.
 
 ## Recommended Configuration
 
@@ -65,6 +66,7 @@ DevEco Code is distributed via npm for the following platforms:
 
 - **Windows**: Windows 11 22H2 or later
 - **macOS**: macOS 15 Sequoia or later
+- **Linux**: glibc 2.31 or later (e.g. Ubuntu 20.04+)
 
 **Hardware**
 

@@ -56,8 +56,9 @@ DevEco Code 当前通过 npm 提供以下平台安装包：
 | Windows | x64 | Windows 11 |
 | macOS | arm64（Apple Silicon） | M 系列芯片 |
 | macOS | x64（Intel） | Intel 芯片 Mac |
+| Linux | x64 | glibc 2.31+（如 Ubuntu 20.04+） |
 
-> 暂不支持 Linux。HarmonyOS 编译构建、模拟器与真机调试依赖 [DevEco Studio](https://developer.huawei.com/consumer/cn/deveco-studio/)，且目前仅提供 Windows 与 macOS 版本。
+> Linux 版本支持终端交互与通用编码能力。HarmonyOS 编译构建、模拟器与真机调试依赖 [DevEco Studio](https://developer.huawei.com/consumer/cn/deveco-studio/)，其目前仅提供 Windows 与 macOS 版本。
 
 ## 推荐配置
 
@@ -65,6 +66,7 @@ DevEco Code 当前通过 npm 提供以下平台安装包：
 
 - **Windows**：Windows 11 22H2 及以上
 - **macOS**：macOS 15 Sequoia 及以上
+- **Linux**：glibc 2.31 及以上（如 Ubuntu 20.04+）
 
 **硬件**
 

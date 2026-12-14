@@ -1659,18 +1659,19 @@ body.tab-guide-mode .main {
         <tr><td><strong>Windows</strong></td><td>x64</td><td>Windows 11</td></tr>
         <tr><td><strong>macOS</strong></td><td>arm64（Apple Silicon）</td><td>M 系列芯片</td></tr>
         <tr><td><strong>macOS</strong></td><td>x64（Intel）</td><td>Intel 芯片 Mac</td></tr>
+        <tr><td><strong>Linux</strong></td><td>x64</td><td>glibc 2.31+（如 Ubuntu 20.04+）</td></tr>
       </tbody>
     </table>
     <div class="callout warning">
       <span class="callout-icon">&#9888;</span>
-      <span>暂不支持 Linux。HarmonyOS 编译构建、模拟器与真机调试依赖 <a href="https://developer.huawei.com/consumer/cn/deveco-studio/" target="_blank">DevEco Studio</a>，且目前仅提供 Windows 与 macOS 版本。</span>
+      <span>Linux 版本支持终端交互与通用编码能力。HarmonyOS 编译构建、模拟器与真机调试依赖 <a href="https://developer.huawei.com/consumer/cn/deveco-studio/" target="_blank">DevEco Studio</a>，其目前仅提供 Windows 与 macOS 版本。</span>
     </div>
 
     <h3>推荐系统配置</h3>
     <table>
       <thead><tr><th>项目</th><th>要求</th></tr></thead>
       <tbody>
-        <tr><td><strong>操作系统</strong></td><td>Windows 11 22H2 及以上、macOS 15 Sequoia 及以上</td></tr>
+        <tr><td><strong>操作系统</strong></td><td>Windows 11 22H2 及以上、macOS 15 Sequoia 及以上、Linux glibc 2.31 及以上</td></tr>
         <tr><td><strong>硬件</strong></td><td>日常使用 8 GB+ 内存；重度使用 16 GB+ 内存，建议预留 20 GB+ 磁盘空间</td></tr>
         <tr><td><strong>Node.js</strong></td><td><a href="https://nodejs.org" target="_blank">22 及以上</a></td></tr>
         <tr><td><strong>DevEco Studio</strong></td><td><a href="https://developer.huawei.com/consumer/cn/deveco-studio/" target="_blank">6.1 及以上</a>（编译构建、Hvigor、HDC、模拟器/真机运行）</td></tr>
@@ -2385,9 +2386,14 @@ deveco auth login</code></pre>
 <td>x64（Intel）</td>
 <td>Intel 芯片 Mac</td>
 </tr>
+<tr>
+<td>Linux</td>
+<td>x64</td>
+<td>glibc 2.31+（如 Ubuntu 20.04+）</td>
+</tr>
 </tbody>
 </table>
-<p>暂不支持 Linux。HarmonyOS 编译构建、模拟器与真机调试依赖 DevEco Studio，且目前仅提供 Windows 与 macOS 版本。</p>
+<p>Linux 版本支持终端交互与通用编码能力。HarmonyOS 编译构建、模拟器与真机调试依赖 DevEco Studio，其目前仅提供 Windows 与 macOS 版本。</p>
 </div>
 </div>
 
